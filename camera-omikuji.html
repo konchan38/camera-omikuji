@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>📷 カメラおみくじ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Antique&display=swap');
+
+  :root {
+    --beige:    #f5ede0;
+    --cream:    #fdf6ec;
+    --sand:     #e8d8c0;
+    --brown1:   #c4a882;
+    --brown2:   #9b7a56;
+    --brown3:   #6b4f35;
+    --dark:     #3d2b1a;
+    --shadow:   #2a1a0a;
+    --accent:   #d4956a;
+    --gold:     #c9a84c;
+    --pixel: 4px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background-color: var(--beige);
+    font-family: 'DotGothic16', monospace;
+    color: var(--dark);
+    overflow-x: hidden;
+  }
+
+  /* ドットグリッド背景 */
+  body {
+    background-image:
+      radial-gradient(circle, var(--sand) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
+    background-color: var(--cream);
+  }
+
+  /* ===== ヘッダー ===== */
+  header {
+    text-align: center;
+    padding: 28px 16px 12px;
+  }
+
+  .title-box {
+    display: inline-block;
+    border: 4px solid var(--dark);
+    box-shadow: 6px 6px 0 var(--dark);
+    background: var(--beige);
+    padding: 10px 24px;
+    position: relative;
+  }
+
+  .title-box::before,
+  .title-box::after {
+    content: '✦';
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--brown2);
+    font-size: 13px;
+  }
+  .title-box::before { left: 6px; }
+  .title-box::after  { right: 6px; }
+
+  .site-title {
+    font-family: 'DotGothic16', monospace;
+    font-size: 22px;
+    letter-spacing: 6px;
+    color: var(--brown3);
+  }
+
+  .sub-title {
+    font-size: 10px;
+    color: var(--brown2);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  /* ===== メインカード ===== */
+  .card-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 20px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--cream);
+    border: 4px solid var(--dark);
+    box-shadow: 8px 8px 0 var(--dark);
+    padding: 28px 24px 32px;
+    position: relative;
+  }
+
+  /* カードのコーナー装飾 */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 6px; left: 6px; right: 6px; bottom: 6px;
+    border: 2px dashed var(--sand);
+    pointer-events: none;
+  }
+
+  /* ===== 日付表示 ===== */
+  .date-bar {
+    text-align: center;
+    font-size: 11px;
+    color: var(--brown2);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--sand);
+  }
+
+  /* ===== カメラSVGエリア ===== */
+  .camera-stage {
+    text-align: center;
+    margin: 24px 0 20px;
+    min-height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .camera-svg {
+    width: 120px;
+    height: 120px;
+    image-rendering: pixelated;
+    transition: transform 0.15s;
+    filter: drop-shadow(4px 4px 0 var(--brown2));
+  }
+
+  /* ===== ボタン ===== */
+  .btn-wrap {
+    text-align: center;
+    margin: 28px 0 8px;
+  }
+
+  .pull-btn {
+    font-family: 'DotGothic16', monospace;
+    font-size: 16px;
+    background: var(--brown3);
+    color: var(--cream);
+    border: 4px solid var(--dark);
+    box-shadow: 5px 5px 0 var(--dark);
+    padding: 12px 36px;
+    cursor: pointer;
+    letter-spacing: 4px;
+    transition: transform 0.08s, box-shadow 0.08s;
+    position: relative;
+    display: inline-block;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pull-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: 1px 1px 0 var(--dark);
+  }
+
+  .pull-btn:disabled {
+    background: var(--brown1);
+    cursor: not-allowed;
+    box-shadow: 3px 3px 0 var(--brown2);
+    color: var(--sand);
+  }
+
+  /* ===== 結果エリア ===== */
+  .result-area {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .result-area.show {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .fortune-label {
+    display: inline-block;
+    font-family: 'DotGothic16', monospace;
+    font-size: 36px;
+    color: var(--brown3);
+    letter-spacing: 8px;
+    padding: 6px 16px;
+    border-top: 3px solid var(--dark);
+    border-bottom: 3px solid var(--dark);
+    position: relative;
+  }
+
+  .fortune-label.chouTaikyou { color: #8b1a1a; }
+  .fortune-label.daiDaikyou  { color: #7a4a00; }
+  .fortune-label.daikyou     { color: #5a5a00; }
+  .fortune-label.chukyou     { color: var(--brown3); }
+  .fortune-label.kichi       { color: var(--brown2); }
+
+  .fortune-sub {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--brown1);
+    margin-top: 6px;
+    margin-bottom: 20px;
+  }
+
+  .message-box {
+    background: var(--beige);
+    border: 3px solid var(--brown1);
+    border-left: 6px solid var(--accent);
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.9;
+    letter-spacing: 0.5px;
+    color: var(--dark);
+    position: relative;
+  }
+
+  .message-box::before {
+    content: '✦';
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--beige);
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* ===== 引いた後の案内 ===== */
+  .already-done {
+    display: none;
+    text-align: center;
+    padding: 12px 0 0;
+    font-size: 11px;
+    color: var(--brown2);
+    letter-spacing: 1px;
+  }
+  .already-done.show { display: block; }
+
+  .next-time {
+    font-size: 10px;
+    color: var(--brown1);
+    margin-top: 6px;
+  }
+
+  /* ===== フィルム装飾フレーム ===== */
+  .film-strip {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 0 4px;
+  }
+
+  .film-hole {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--brown1);
+    background: var(--sand);
+    image-rendering: pixelated;
+  }
+
+  /* ===== シャッターアニメーション ===== */
+  .shutter-overlay {
+    position: fixed;
+    inset: 0;
+    background: black;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 99;
+    transition: opacity 0.08s;
+  }
+  .shutter-overlay.blink {
+    animation: shutter 0.35s ease;
+  }
+  @keyframes shutter {
+    0%   { opacity: 0; }
+    15%  { opacity: 0.85; }
+    40%  { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  /* ===== フッター ===== */
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 10px;
+    color: var(--brown1);
+    letter-spacing: 1px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="shutter-overlay" id="shutter"></div>
+
+<header>
+  <div class="title-box">
+    <div class="site-title">カメラおみくじ</div>
+    <div class="sub-title">CAMERA OMIKUJI</div>
+  </div>
+</header>
+
+<div class="card-wrap">
+  <div class="card">
+
+    <div class="date-bar" id="dateBar">— 読み込み中… —</div>
+
+    <!-- 残り回数 -->
+    <div style="text-align:center; font-size:11px; color:var(--brown2); letter-spacing:1px; margin-bottom:4px;">
+      本日の残り回数
+      <span id="dotsDisplay" style="margin-left:8px; letter-spacing:4px;">● ● ●</span>
+    </div>
+
+    <!-- カメラ表示エリア -->
+    <div class="camera-stage" id="cameraStage">
+      <!-- デフォルトカメラ（ファインダーなしミラーレス） -->
+      <svg class="camera-svg" id="cameraSvg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="display:block">
+        <!-- ファインダーなしミラーレス（デフォルト） -->
+        <g id="cam-default">
+          <!-- ボディ -->
+          <rect x="8" y="20" width="48" height="30" rx="3" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+          <!-- グリップ -->
+          <rect x="8" y="26" width="10" height="24" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+          <!-- レンズマウント -->
+          <circle cx="36" cy="35" r="12" fill="#6b4f35" stroke="#3d2b1a" stroke-width="2.5"/>
+          <circle cx="36" cy="35" r="8"  fill="#3d2b1a"/>
+          <circle cx="36" cy="35" r="5"  fill="#1a1008"/>
+          <circle cx="33" cy="32" r="1.5" fill="#6b9ec4" opacity="0.7"/>
+          <!-- シャッターボタン -->
+          <circle cx="18" cy="22" r="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5"/>
+          <!-- ホットシュー -->
+          <rect x="28" y="18" width="16" height="4" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+          <!-- ストラップ穴 -->
+          <rect x="5"  y="28" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+          <rect x="55" y="28" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 結果エリア -->
+    <div class="result-area" id="resultArea">
+      <div class="fortune-label" id="fortuneLabel">大吉</div>
+      <div class="fortune-sub" id="fortuneSub">GREAT LUCK</div>
+      <div class="message-box" id="messageBox">
+        本日のメッセージ
+      </div>
+    </div>
+
+    <!-- ボタン -->
+    <div class="btn-wrap">
+      <button class="pull-btn" id="pullBtn" onclick="drawOmikuji()">
+        おみくじを引く
+      </button>
+    </div>
+
+    <!-- 引き済み案内 -->
+    <div class="already-done" id="alreadyDone">
+      本日のおみくじは引きました ✦
+      <div class="next-time" id="nextTime">明日またどうぞ</div>
+    </div>
+
+    <!-- フィルム風装飾 -->
+    <div class="film-strip">
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+      <div class="film-hole"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>📷 1日1回 毎日おみくじ</footer>
+
+<script>
+// ===== データ =====
+const FORTUNES = [
+  {
+    id: 'chouTaikyou',
+    label: '超大吉',
+    sub: 'SUPER GREAT LUCK ✦',
+    message: '今日はすべてのシャッターチャンスを\nものにできる日。\n光も風も、あなたの味方です。\n思い切って踏み出してみて！',
+    camera: 'finder'        // ファインダーありミラーレス
+  },
+  {
+    id: 'daiDaikyou',
+    label: '大大吉',
+    sub: 'DOUBLE GREAT LUCK ✦',
+    message: 'レンズを通して見る世界が\nいつもより輝いて見える日。\nどこへ出かけても\n素敵な出会いがありそう！',
+    camera: 'cinema'        // シネマカメラ
+  },
+  {
+    id: 'daikyou',
+    label: '大吉',
+    sub: 'GREAT LUCK',
+    message: '今日は被写体が自然と\nあなたに微笑みかけてくれる日。\n好きなものをたくさん\n撮ってみよう。',
+    camera: 'drone'         // ドローン
+  },
+  {
+    id: 'chukyou',
+    label: '中吉',
+    sub: 'GOOD LUCK',
+    message: 'ピントを少しゆるめるくらいが\nちょうどいい日かも。\n肩の力を抜いて、\nのんびり過ごすのが吉。',
+    camera: 'mirrorless'    // ファインダーなしミラーレス
+  },
+  {
+    id: 'kichi',
+    label: '吉',
+    sub: 'LUCK',
+    message: 'アクティブに動くと\n思わぬいいシーンに出会えそう。\nいつもと違う道を\n歩いてみて！',
+    camera: 'action'        // アクションカメラ
+  }
+];
+
+// ===== カメラSVG定義 =====
+const CAMERAS = {
+
+  // ① ファインダーありミラーレス
+  finder: `
+    <rect x="8" y="18" width="48" height="32" rx="3" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+    <rect x="8" y="24" width="10" height="26" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <!-- EVFファインダー -->
+    <rect x="24" y="13" width="20" height="8" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <rect x="26" y="14.5" width="16" height="5" rx="1" fill="#3d2b1a"/>
+    <!-- レンズ -->
+    <circle cx="36" cy="35" r="12" fill="#6b4f35" stroke="#3d2b1a" stroke-width="2.5"/>
+    <circle cx="36" cy="35" r="8"  fill="#3d2b1a"/>
+    <circle cx="36" cy="35" r="5"  fill="#1a1008"/>
+    <circle cx="33" cy="32" r="1.5" fill="#6b9ec4" opacity="0.7"/>
+    <!-- シャッターボタン -->
+    <circle cx="18" cy="20" r="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5"/>
+    <!-- ホットシュー -->
+    <rect x="26" y="20" width="14" height="3" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+    <!-- ストラップ穴 -->
+    <rect x="5"  y="26" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+    <rect x="55" y="26" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+  `,
+
+  // ② ファインダーなしミラーレス
+  mirrorless: `
+    <rect x="8" y="20" width="48" height="30" rx="3" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+    <rect x="8" y="26" width="10" height="24" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <circle cx="36" cy="35" r="12" fill="#6b4f35" stroke="#3d2b1a" stroke-width="2.5"/>
+    <circle cx="36" cy="35" r="8"  fill="#3d2b1a"/>
+    <circle cx="36" cy="35" r="5"  fill="#1a1008"/>
+    <circle cx="33" cy="32" r="1.5" fill="#6b9ec4" opacity="0.7"/>
+    <circle cx="18" cy="22" r="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5"/>
+    <rect x="28" y="18" width="16" height="4" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+    <rect x="5"  y="28" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+    <rect x="55" y="28" width="4" height="6" rx="1" fill="#9b7a56" stroke="#3d2b1a" stroke-width="1.5"/>
+  `,
+
+  // ③ アクションカメラ（GoPro風）
+  action: `
+    <!-- ボディ（小さい四角） -->
+    <rect x="18" y="16" width="28" height="32" rx="4" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+    <!-- レンズ（丸めに） -->
+    <circle cx="32" cy="30" r="9" fill="#6b4f35" stroke="#3d2b1a" stroke-width="2.5"/>
+    <circle cx="32" cy="30" r="6" fill="#3d2b1a"/>
+    <circle cx="32" cy="30" r="3.5" fill="#1a1008"/>
+    <circle cx="30" cy="28" r="1.2" fill="#6b9ec4" opacity="0.8"/>
+    <!-- マウント（上下タブ） -->
+    <rect x="24" y="11" width="16" height="7" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <rect x="24" y="46" width="16" height="7" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <!-- ボタン -->
+    <rect x="17" y="22" width="4" height="8" rx="1" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5"/>
+    <!-- 小窓（前面ステータス） -->
+    <rect x="22" y="19" width="10" height="6" rx="1" fill="#3d2b1a"/>
+  `,
+
+  // ④ ドローン
+  drone: `
+    <!-- 本体 -->
+    <rect x="22" y="26" width="20" height="12" rx="3" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+    <!-- アーム（4本） -->
+    <line x1="22" y1="26" x2="10" y2="18" stroke="#9b7a56" stroke-width="3" stroke-linecap="round"/>
+    <line x1="42" y1="26" x2="54" y2="18" stroke="#9b7a56" stroke-width="3" stroke-linecap="round"/>
+    <line x1="22" y1="38" x2="10" y2="46" stroke="#9b7a56" stroke-width="3" stroke-linecap="round"/>
+    <line x1="42" y1="38" x2="54" y2="46" stroke="#9b7a56" stroke-width="3" stroke-linecap="round"/>
+    <!-- プロペラ（4つ） -->
+    <ellipse cx="10" cy="17" rx="7" ry="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5" opacity="0.85"/>
+    <ellipse cx="54" cy="17" rx="7" ry="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5" opacity="0.85"/>
+    <ellipse cx="10" cy="47" rx="7" ry="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5" opacity="0.85"/>
+    <ellipse cx="54" cy="47" rx="7" ry="3" fill="#d4956a" stroke="#3d2b1a" stroke-width="1.5" opacity="0.85"/>
+    <!-- カメラジンバル -->
+    <circle cx="32" cy="38" r="4" fill="#6b4f35" stroke="#3d2b1a" stroke-width="1.5"/>
+    <circle cx="32" cy="38" r="2" fill="#1a1008"/>
+    <!-- LEDインジケーター -->
+    <circle cx="27" cy="30" r="2" fill="#c9a84c"/>
+    <circle cx="37" cy="30" r="2" fill="#c9a84c"/>
+  `,
+
+  // ⑤ シネマカメラ
+  cinema: `
+    <!-- メインボディ（大きめ） -->
+    <rect x="10" y="18" width="38" height="26" rx="3" fill="#c4a882" stroke="#3d2b1a" stroke-width="2.5"/>
+    <!-- レンズ（長い） -->
+    <rect x="48" y="24" width="10" height="14" rx="3" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+    <rect x="52" y="27" width="6" height="8" rx="2" fill="#6b4f35" stroke="#3d2b1a" stroke-width="1.5"/>
+    <circle cx="55" cy="31" r="3" fill="#1a1008"/>
+    <circle cx="54" cy="30" r="1" fill="#6b9ec4" opacity="0.7"/>
+    <!-- トップハンドル -->
+    <path d="M18 18 Q18 11 28 11 L36 11 Q46 11 46 18" fill="none" stroke="#9b7a56" stroke-width="3" stroke-linecap="round"/>
+    <!-- モニター（横付き） -->
+    <rect x="1" y="20" width="12" height="16" rx="2" fill="#3d2b1a" stroke="#3d2b1a" stroke-width="1.5"/>
+    <rect x="2.5" y="21.5" width="9" height="13" rx="1" fill="#2d4a2a"/>
+    <!-- ボタン群 -->
+    <circle cx="20" cy="28" r="2" fill="#d4956a" stroke="#3d2b1a" stroke-width="1"/>
+    <circle cx="26" cy="28" r="2" fill="#6b4f35" stroke="#3d2b1a" stroke-width="1"/>
+    <!-- ロゴ的な装飾線 -->
+    <line x1="14" y1="38" x2="44" y2="38" stroke="#9b7a56" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <!-- バッテリーグリップ下 -->
+    <rect x="14" y="44" width="12" height="7" rx="2" fill="#9b7a56" stroke="#3d2b1a" stroke-width="2"/>
+  `
+};
+
+const MAX_DRAWS = 3;
+
+// ===== 今日の日付キー =====
+function todayKey() {
+  const d = new Date();
+  return `omikuji_${d.getFullYear()}_${d.getMonth()+1}_${d.getDate()}`;
+}
+
+// ===== 日付表示 =====
+function setDateDisplay() {
+  const d = new Date();
+  const week = ['日','月','火','水','木','金','土'];
+  const str = `${d.getFullYear()}年 ${d.getMonth()+1}月 ${d.getDate()}日（${week[d.getDay()]}）`;
+  document.getElementById('dateBar').textContent = `— ${str} —`;
+}
+
+// ===== カメラを切り替え =====
+function setCamera(type) {
+  const svg = document.getElementById('cameraSvg');
+  svg.innerHTML = CAMERAS[type] || CAMERAS['mirrorless'];
+}
+
+// ===== 残りドット表示 =====
+function updateDots(remaining) {
+  const dots = document.getElementById('dotsDisplay');
+  let str = '';
+  for (let i = 0; i < MAX_DRAWS; i++) {
+    str += i < remaining ? '● ' : '○ ';
+  }
+  dots.textContent = str.trim();
+}
+
+// ===== 結果を表示 =====
+function showResult(fortune) {
+  const label = document.getElementById('fortuneLabel');
+  const sub   = document.getElementById('fortuneSub');
+  const msg   = document.getElementById('messageBox');
+  const area  = document.getElementById('resultArea');
+
+  // アニメーションをリセットしてから再表示
+  area.classList.remove('show');
+  void area.offsetWidth;
+
+  label.textContent = fortune.label;
+  label.className = `fortune-label ${fortune.id}`;
+  sub.textContent   = fortune.sub;
+  msg.innerHTML     = fortune.message.replace(/\n/g, '<br>');
+
+  setCamera(fortune.camera);
+  area.classList.add('show');
+}
+
+// ===== おみくじを引く =====
+function drawOmikuji() {
+  const key   = todayKey();
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  if (saved.length >= MAX_DRAWS) return;
+
+  // シャッターエフェクト
+  const shutter = document.getElementById('shutter');
+  shutter.classList.add('blink');
+  setTimeout(() => shutter.classList.remove('blink'), 400);
+
+  // 抽選（重み付き: 超大吉10%, 大大吉15%, 大吉30%, 中吉30%, 吉15%）
+  const weights = [10, 15, 30, 30, 15];
+  const total   = weights.reduce((a, b) => a + b, 0);
+  let r = Math.floor(Math.random() * total);
+  let idx = weights.length - 1;
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) { idx = i; break; }
+  }
+  const fortune = FORTUNES[idx];
+  const newSaved = [...saved, fortune.id];
+  localStorage.setItem(key, JSON.stringify(newSaved));
+
+  const remaining = MAX_DRAWS - newSaved.length;
+
+  setTimeout(() => {
+    showResult(fortune);
+    updateDots(remaining);
+
+    if (remaining === 0) {
+      document.getElementById('pullBtn').disabled = true;
+      document.getElementById('alreadyDone').classList.add('show');
+      const next = new Date();
+      next.setDate(next.getDate() + 1);
+      document.getElementById('nextTime').textContent =
+        `次は明日 (${next.getMonth()+1}/${next.getDate()}) また引けます`;
+    }
+  }, 200);
+}
+
+// ===== 初期化 =====
+(function init() {
+  setDateDisplay();
+  const key   = todayKey();
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  const remaining = MAX_DRAWS - saved.length;
+
+  updateDots(remaining);
+
+  if (saved.length > 0) {
+    // 最後に引いた結果を表示
+    const lastId  = saved[saved.length - 1];
+    const fortune = FORTUNES.find(f => f.id === lastId);
+    if (fortune) showResult(fortune);
+  }
+
+  if (remaining === 0) {
+    document.getElementById('pullBtn').disabled = true;
+    document.getElementById('alreadyDone').classList.add('show');
+    const next = new Date();
+    next.setDate(next.getDate() + 1);
+    document.getElementById('nextTime').textContent =
+      `次は明日 (${next.getMonth()+1}/${next.getDate()}) また引けます`;
+  }
+})();
+</script>
+</body>
+</html>
